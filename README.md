@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://socialify.git.ci/crimera/piko/image?forks=1&language=1&name=1&owner=1&pattern=Circuit%20Board&stargazers=1&theme=Auto" alt="piko" width="640" height="320" />
+<img src="https://socialify.git.ci/Alpha3288/piko/image?forks=1&language=1&name=1&owner=1&pattern=Circuit%20Board&stargazers=1&theme=Auto" alt="piko" width="640" height="320" />
 
 <h1>
     Morphe patches focused on Twitter/X & Instagram<br>
@@ -22,7 +22,7 @@ Starting with patches v3.0.0, Piko patches use [Morphe](https://morphe.software)
 
 Tap the button to add Piko as a patch source in Morphe Manager:
 
-<a href="https://morphe.software/add-source?github=crimera/piko">
+<a href="https://morphe.software/add-source?github=Alpha3288/piko">
   <img src="docs/images/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
