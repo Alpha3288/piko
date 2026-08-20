@@ -45,7 +45,14 @@ public class AddReelButton {
                     view -> ObjectBrowser.browseObject(context, new MediaData(mediaObject)));
         }
         if (Pref.enableDownload()) {
-            addReelButton(context, helperObject, UI.DRAWABLE_DOWNLOAD_ICON, str("piko_download_options"),
+            // Direct actions sit at the top level; "options" always opens the dialog.
+            addReelButton(context, helperObject, UI.DRAWABLE_DOWNLOAD_ICON, str("piko_download_current_media"),
+                    view -> DownloadUtils.downloadCurrent(context, null, mediaObject, currentMediaIndex));
+            if (DownloadUtils.carouselSize(mediaObject) > 1) {
+                addReelButton(context, helperObject, UI.DRAWABLE_CAROUSEL_ICON, str("piko_download_all"),
+                        view -> DownloadUtils.downloadAll(context, null, mediaObject));
+            }
+            addReelButton(context, helperObject, UI.DRAWABLE_SLIDERS_ICON, str("piko_download_options"),
                     view -> DownloadUtils.showDownloadOptions(context, null, mediaObject, currentMediaIndex));
         }
         if (Pref.downloadWithExternalDownloader()) {

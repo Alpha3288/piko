@@ -239,6 +239,38 @@ public class DownloadUtils {
     }
 
 
+    // Direct actions for the top level of the menus, which skip the options dialog.
+    public static void downloadCurrent(Context context, UserSession userSession, Object mediaObject, int position) {
+        try {
+            position = position < 1 ? 0 : position;
+            downloadMedia(context, new MediaData(mediaObject, userSession), position, MediaType.ANY);
+        } catch (Exception e) {
+            PikoUtils.logger(e);
+            Logger.printException(() -> "Error at downloadCurrent", e);
+            Utils.showToastShort(str("piko_download_failed_media"));
+        }
+    }
+
+    public static void downloadAll(Context context, UserSession userSession, Object mediaObject) {
+        try {
+            downloadAllMedia(context, DownloadMediaGroup.carousel(new MediaData(mediaObject, userSession)));
+        } catch (Exception e) {
+            PikoUtils.logger(e);
+            Logger.printException(() -> "Error at downloadAll", e);
+            Utils.showToastShort(str("piko_download_failed_media"));
+        }
+    }
+
+    // Menu entries are built before any media is resolved; treat a failure as single media.
+    public static int carouselSize(Object mediaObject) {
+        try {
+            return new MediaData(mediaObject).getCarouselSize();
+        } catch (Exception e) {
+            Logger.printException(() -> "Error at carouselSize", e);
+            return 1;
+        }
+    }
+
     public static void downloadPost(Context context,  UserSession userSession, Object mediaObject, int position) {
         try {
             position = position < 1 ? 0 : position;

@@ -97,6 +97,8 @@ val downloadMediaPatch =
         execute {
 
             addOverflowMenuButtonAttributes("PIKO_DOWNLOAD", "downloadOverflowButton")
+            addOverflowMenuButtonAttributes("PIKO_DOWNLOAD_CURRENT", "downloadCurrentOverflowButton")
+            addOverflowMenuButtonAttributes("PIKO_DOWNLOAD_ALL", "downloadAllOverflowButton")
 
             enableSettings("downloadMedia")
             addFlags("simpleOverflowMenuFlags")
