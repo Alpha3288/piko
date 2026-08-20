@@ -47,7 +47,14 @@ public class AddReelButton {
         }
 
         if (Pref.enableDownload()) {
-            addReelButton(context, helperObject, InstagramUi.DRAWABLE_DOWNLOAD_ICON, str("piko_download_options"),
+            // Direct actions sit at the top level; "options" always opens the dialog.
+            addReelButton(context, helperObject, InstagramUi.DRAWABLE_DOWNLOAD_ICON, str("piko_download_current_media"),
+                    view -> DownloadUtils.downloadCurrent(context, null, mediaObject, currentMediaIndex));
+            if (DownloadUtils.carouselSize(mediaObject) > 1) {
+                addReelButton(context, helperObject, InstagramUi.DRAWABLE_CAROUSEL_ICON, str("piko_download_all"),
+                        view -> DownloadUtils.downloadAll(context, null, mediaObject));
+            }
+            addReelButton(context, helperObject, InstagramUi.DRAWABLE_SLIDERS_ICON, str("piko_download_options"),
                     view -> DownloadUtils.showDownloadOptions(context, null, mediaObject, currentMediaIndex,
                             ReelDownload.pauseForDialog(viewer)));
         }

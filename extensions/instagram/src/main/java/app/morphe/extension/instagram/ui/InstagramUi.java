@@ -27,6 +27,8 @@ public final class InstagramUi {
 
     public static final String DRAWABLE_DOWNLOAD_ICON = "instagram_download_outline_24";
     public static final String DRAWABLE_LOCK_ICON = "instagram_lock_pano_outline_24";
+    public static final String DRAWABLE_CAROUSEL_ICON = "instagram_carousel_outline_24";
+    public static final String DRAWABLE_SLIDERS_ICON = "instagram_sliders_outline_24";
     public static final String DRAWABLE_INFO_ICON = "instagram_info_outline_24";
     public static final String DRAWABLE_DEBUG_ICON = "instagram_app_instagram_pano_outline_24";
     public static final String DRAWABLE_MORE_OPTIONS_ICON = "instagram_circle_more_outline_24";

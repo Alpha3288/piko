@@ -42,6 +42,8 @@ public class FeedButton {
 
         if(SettingsStatus.downloadMedia){
             additionalButtonsList.add(MediaOption$Option.PIKO_DOWNLOAD);
+            additionalButtonsList.add(MediaOption$Option.PIKO_DOWNLOAD_CURRENT);
+            additionalButtonsList.add(MediaOption$Option.PIKO_DOWNLOAD_ALL);
         }
         if(SettingsStatus.moreOptionsOnPost){
             additionalButtonsList.add(MediaOption$Option.PIKO_MORE_POST_OPTION);
@@ -97,7 +99,15 @@ public class FeedButton {
     }
 
     public static MediaOption$Option downloadOverflowButton(){
-        return FeedButton.initOverflowButton("PIKO_DOWNLOAD", 500, InstagramUi.DRAWABLE_DOWNLOAD_ICON);
+        return FeedButton.initOverflowButton("PIKO_DOWNLOAD", 500, InstagramUi.DRAWABLE_SLIDERS_ICON);
+    }
+
+    public static MediaOption$Option downloadCurrentOverflowButton(){
+        return FeedButton.initOverflowButton("PIKO_DOWNLOAD_CURRENT", 504, InstagramUi.DRAWABLE_DOWNLOAD_ICON);
+    }
+
+    public static MediaOption$Option downloadAllOverflowButton(){
+        return FeedButton.initOverflowButton("PIKO_DOWNLOAD_ALL", 505, InstagramUi.DRAWABLE_CAROUSEL_ICON);
     }
 
     public static MediaOption$Option morePostOptionOverflowButton(){
@@ -114,8 +124,10 @@ public class FeedButton {
 
 
     private static void addDownloadButton(Object buttonAdderObject, Object menuModel, ArrayList buttonlist) throws Exception {
-        String DOWNLOAD_BUTTON_TEXT = str("piko_download_options");
-        addButton(MediaOption$Option.PIKO_DOWNLOAD, DOWNLOAD_BUTTON_TEXT, buttonAdderObject, menuModel, buttonlist);
+        // Direct actions promoted to the top level; "options" always opens the dialog.
+        addButton(MediaOption$Option.PIKO_DOWNLOAD_CURRENT, str("piko_download_current_media"), buttonAdderObject, menuModel, buttonlist);
+        addButton(MediaOption$Option.PIKO_DOWNLOAD_ALL, str("piko_download_all"), buttonAdderObject, menuModel, buttonlist);
+        addButton(MediaOption$Option.PIKO_DOWNLOAD, str("piko_download_options"), buttonAdderObject, menuModel, buttonlist);
     }
 
     public static void addFeedOverflowButton(Object buttonAdderObject, Object menuModel, ArrayList buttonlist){
@@ -141,6 +153,8 @@ public class FeedButton {
         return (
                 pressedButton.equals(MediaOption$Option.PIKO_DEBUG) ||
                 (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD)) ||
+                (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD_CURRENT)) ||
+                (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD_ALL)) ||
                 (SettingsStatus.moreOptionsOnPost && pressedButton.equals(MediaOption$Option.PIKO_MORE_POST_OPTION)) ||
                 (SettingsStatus.downloadWithExternalDownloader && pressedButton.equals(MediaOption$Option.PIKO_EXTERNAL_DOWNLOADER))
         );
@@ -150,6 +164,12 @@ public class FeedButton {
         try{
             if(pressedButton.equals(MediaOption$Option.PIKO_DEBUG)) {
                 ObjectBrowser.browseObject(context, new MediaData(mediaObject, userSession));
+
+            } else if (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD_CURRENT)) {
+                DownloadUtils.downloadCurrent(context, userSession, mediaObject, currentMediaIndex);
+
+            } else if (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD_ALL)) {
+                DownloadUtils.downloadAll(context, userSession, mediaObject);
 
             } else if (SettingsStatus.downloadMedia && pressedButton.equals(MediaOption$Option.PIKO_DOWNLOAD)) {
                 DownloadUtils.showDownloadOptions(context, userSession, mediaObject, currentMediaIndex);
