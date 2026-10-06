@@ -447,7 +447,8 @@ public class DownloadUtils {
                         ? rootMediaData.getPostType() : PostType.CAROUSEL;
                 postType = kind.name().toLowerCase(Locale.ROOT);
             }
-            String username = rootMediaData.getUserData().getUsername();
+            UserData userData = rootMediaData.getUserData();
+            String username = userData.getUsername();
             Long takenAtSeconds = rootMediaData.getTakenAtSeconds();
             Long uploadTimestampMillis = takenAtSeconds == null
                     ? null
@@ -458,6 +459,8 @@ public class DownloadUtils {
             DownloadFileNameFormatter.Values fileNameValues =
                     new DownloadFileNameFormatter.Values(
                             username,
+                            readOrEmpty(userData::getFullName),
+                            readOrEmpty(userData::getUserId),
                             childMediaData.getMediaPkId(),
                             rootMediaData.getShortcode(),
                             uploadTimestampMillis,
@@ -466,6 +469,7 @@ public class DownloadUtils {
                             postType,
                             caption,
                             filenameIndex,
+                            rootMediaData.getCarouselSize(),
                             variantSuffix
                     );
             fileName = DownloadFileNameFormatter.format(
@@ -531,6 +535,20 @@ public class DownloadUtils {
                     metadataException
             );
             return request;
+        }
+    }
+
+    private interface StringReader {
+        String read() throws Exception;
+    }
+
+    // An optional filename value that cannot be read leaves its token empty instead of failing the name.
+    private static String readOrEmpty(StringReader reader) {
+        try {
+            String value = reader.read();
+            return value == null ? "" : value;
+        } catch (Exception | LinkageError e) {
+            return "";
         }
     }
 
