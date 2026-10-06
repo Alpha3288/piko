@@ -327,6 +327,8 @@ public final class DownloadFileNameTemplatePref extends EditTextPref {
         DownloadFileNameFormatter.Values previewValues =
                 new DownloadFileNameFormatter.Values(
                         "username",
+                        "Full Name",
+                        "987654",
                         "123456",
                         "ABC123",
                         downloaded.minusDays(1).minusHours(1).toInstant().toEpochMilli(),
@@ -335,6 +337,7 @@ public final class DownloadFileNameTemplatePref extends EditTextPref {
                         "post",
                         str("piko_download_file_name_token_caption"),
                         0,
+                        1,
                         "1080x1440"
                 );
         boolean valid = DownloadFileNameFormatter.isValidTemplate(
