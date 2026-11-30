@@ -77,6 +77,16 @@ Work happens on `dev`; `release.yml` publishes only from `main`.
 
 - Commit types drive releases (`.releaserc`): `fix:` → patch, `feat:` → minor, `bump:`/`perf:` → patch, `chore:` → no release. `build(Needs bump):` is the deliberate escape hatch to force a patch release with no user-facing changelog entry.
 - Pushing `dev` opens/updates a draft PR to `main` (`open_pull_request.yml`) and runs `buildAndroid` (`build_pull_request.yml`). Merge that PR with a **merge commit, never a squash**, or semantic-release loses the commit history it analyses.
-- `patches-bundle.json`, `patches-list.json`, `CHANGELOG.md` and the `<!-- PATCHES_START -->` block in `README.md` are all generated during release. Never hand-edit them, and never force-push a `chore: Release ...` commit.
+- The PR that `open_pull_request.yml` opens is created by the Actions bot, so its `Test pull request` run stops at `action_required` until someone approves it, in the Actions UI or with `gh api -X POST repos/Alpha3288/piko/actions/runs/<id>/approve`.
+- `Open a PR to main` fails with "No commits between main and dev" whenever the two branches are equal. That failure is harmless.
+- `patches-bundle.json`, `patches-list.json`, `CHANGELOG.md` and the `<!-- PATCHES_START -->` block in `README.md` are all generated during release. Never hand-edit them, and never force-push a `chore: Release ...` commit outside an upstream sync (below).
 - Nothing signs the bundle: no `signing` plugin is applied, so no `.mpp.asc` is produced even though `patches-bundle.json` advertises a `signature_download_url`. Morphe treats that field as metadata and does not verify it.
 - Tag hygiene: only push tags reachable from `main`. Upstream's in-flight `v*-dev.N` tags would collide with the tags this fork's own `dev` pre-releases need to create.
+
+### Syncing from upstream
+
+- Rebase the fork commits onto `upstream/dev`, not `upstream/main`: the fork branched from upstream's dev line, and dev contains main.
+- Upstream reworks code the fork touches, so expect real porting, not just conflict picking. Drop fork commits that upstream now covers instead of shipping duplicates.
+- Generated files (`patches-bundle.json`, `CHANGELOG.md`, `patches-list.json`, the `version` in `gradle.properties`, the `<!-- PATCHES_START -->` block) keep the fork's side, so `main` keeps pointing at the fork's own published bundle.
+- Keep the fork's latest `chore: Release vX.Y.Z` commit, and before force-pushing `main`, move tag `vX.Y.Z` onto its rebased copy and push the tag first. If the tag is left on the old commit, semantic-release no longer sees it on `main`, works out the same version again and fails because that tag already exists.
+- The upstream commits then sit before that tag, so semantic-release won't release them. Push a commit that triggers a release to `dev` (an empty `feat:` sync commit for new features, or `build(Needs bump):`).
