@@ -248,6 +248,8 @@
     <string name="piko_dash_audio_aac_lc_desc">Re-encodes the xHE-AAC sound of DASH downloads as AAC-LC at 192 kbps, which every player can play</string>
     <string name="piko_embed_download_metadata">Embed video metadata</string>
     <string name="piko_embed_download_metadata_desc">Adds the caption, post link, creator, and upload date to downloaded MP4 files</string>
+    <string name="piko_download_set_media_date">Set media date</string>
+    <string name="piko_download_set_media_date_desc">Stamps the downloaded file with the date the media was posted, so gallery apps group it by post date</string>
     <string name="piko_download_conflict_policy">When media already exists</string>
     <string name="piko_download_conflict_policy_desc">Applies to files with the same name in the selected download folder</string>
     <string name="piko_download_conflict_rename">Save with a new name</string>

@@ -991,6 +991,14 @@ public class ScreenBuilder {
                         Settings.EMBED_DOWNLOAD_METADATA
                 )
         );
+
+        addPreference(
+                helper.switchPreference(
+                        str("piko_download_set_media_date"),
+                        str("piko_download_set_media_date_desc"),
+                        Settings.DOWNLOAD_SET_MEDIA_DATE
+                )
+        );
     }
 
     private void addDownloadFilePreferences(boolean showNameTemplate) {
