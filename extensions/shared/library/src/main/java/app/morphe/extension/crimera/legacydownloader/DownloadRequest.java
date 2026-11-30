@@ -169,6 +169,8 @@ public class DownloadRequest {
     /** Opens a complete local video for a sharper first-frame cover, or returns null to save the image. */
     public Callable<InputStream> firstFrameVideo;
     public long firstFrameMinPixels;
+    /** Publication time in milliseconds, or 0 to leave the file's own timestamps alone. */
+    public long publishedTimeMillis;
 
     public DownloadRequest(String url, String subFolder, String fileName) {
         this.url = url;

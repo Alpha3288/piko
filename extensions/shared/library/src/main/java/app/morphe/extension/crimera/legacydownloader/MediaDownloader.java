@@ -213,6 +213,9 @@ public final class MediaDownloader {
             }
             downloadCompleted = true;
 
+            // After downloadCompleted so a metadata failure can never delete the finished file.
+            MediaTimestamp.apply(context, outputDocumentUri, request.fileName, request.publishedTimeMillis);
+
             notificationManager.cancel(notificationId);
             final int finalNotificationId = notificationIds.incrementAndGet();
             final String finalFileName = request.fileName;
