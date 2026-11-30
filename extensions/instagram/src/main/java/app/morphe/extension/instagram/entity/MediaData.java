@@ -30,6 +30,9 @@ import com.instagram.api.schemas.MusicInfo;
 import com.instagram.common.session.UserSession;
 
 public class MediaData extends Entity {
+    // Instagram media ids are snowflakes: bits 23 and above hold milliseconds since a custom epoch.
+    private static final long ID_EPOCH_MILLIS = 1314220021721L;
+
     private final Object obj;
     /** Picture sizes within this fraction of each other differ only by rounding. */
     public static final double ROUNDING_TOLERANCE = 0.02;
@@ -92,6 +95,16 @@ public class MediaData extends Entity {
         }
 
         return shortCode.reverse().toString();
+    }
+
+    public long getPublishedTimeMillis() {
+        try {
+            long pk = Long.parseLong(this.getPostID());
+            // getPostID falls back to "0" when the id cannot be read.
+            return pk > 0 ? (pk >>> 23) + ID_EPOCH_MILLIS : 0L;
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 
     public String getPostID() {

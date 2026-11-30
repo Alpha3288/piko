@@ -457,6 +457,7 @@ public class DownloadUtils {
         }
 
         DownloadRequest request = createDownloadRequest(mediaUrl, subFolder, fileName);
+        if (Pref.downloadSetMediaDate()) request.publishedTimeMillis = publishedTimeMillis(rootMediaData);
         if (isVideo) {
             request.audioUrl = variant == null ? null : variant.getAudioUrl();
             request.readDashIndexes = childMediaData.getDashIndexReader();
@@ -505,6 +506,18 @@ public class DownloadUtils {
             );
             return request;
         }
+    }
+
+    private static long publishedTimeMillis(MediaData mediaData) {
+        try {
+            Long takenAtSeconds = mediaData.getTakenAtSeconds();
+            if (takenAtSeconds != null && takenAtSeconds > 0) {
+                return takenAtSeconds * 1000L;
+            }
+        } catch (Exception | LinkageError ignored) {
+            // The id-derived time below still dates the file when taken_at cannot be read.
+        }
+        return mediaData.getPublishedTimeMillis();
     }
 
     private static void addBestImageFallbacks(DownloadRequest request, MediaData media) {
