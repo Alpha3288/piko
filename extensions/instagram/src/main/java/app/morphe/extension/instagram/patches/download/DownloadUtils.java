@@ -421,6 +421,7 @@ public class DownloadUtils {
 
     /** A photo with music arrives as a video of one still picture, which is worth saving as that picture. */
     static boolean isPhotoWithMusic(MediaData media) {
+        if (!Pref.downloadStillVideoAsImage()) return false;
         try {
             return media.isVideo() && media.isStillVideo();
         } catch (Exception | LinkageError e) {

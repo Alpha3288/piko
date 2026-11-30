@@ -999,6 +999,14 @@ public class ScreenBuilder {
                         Settings.DOWNLOAD_SET_MEDIA_DATE
                 )
         );
+
+        addPreference(
+                helper.switchPreference(
+                        str("piko_download_still_video_as_image"),
+                        str("piko_download_still_video_as_image_desc"),
+                        Settings.DOWNLOAD_STILL_VIDEO_AS_IMAGE
+                )
+        );
     }
 
     private void addDownloadFilePreferences(boolean showNameTemplate) {
