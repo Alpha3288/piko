@@ -14,9 +14,10 @@ This is a fork of `crimera/piko`. Releases are published to `Alpha3288/piko`; `o
 ./gradlew buildAndroid          # build the .mpp bundle (the only real verification loop)
 ./gradlew checkStringResources  # validate printf-style formatting in addresources strings
 ./gradlew generatePatchesList   # regenerate patches-list.json (release.yml does this; rarely run by hand)
+./gradlew :patches:test :extensions:instagram:testDebugUnitTest :extensions:newx:testDebugUnitTest  # unit tests
 ```
 
-There is no test source set anywhere in the project. A change is verified by building the bundle and applying it to a real APKM with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or the Morphe CLI.
+Unit tests cover only a few resolvers and helpers (mostly NewX), so a change is still verified by building the bundle and applying it to a real APKM with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or the Morphe CLI.
 
 ### Local build prerequisites
 
@@ -28,6 +29,7 @@ The `app.morphe.patches` Gradle plugin and the patcher libraries come from GitHu
 JAVA_HOME=<jdk17> GITHUB_ACTOR=$(gh api user --jq .login) GITHUB_TOKEN=$(gh auth token) ./gradlew buildAndroid
 ```
 
+- **Give the daemon a larger heap.** `gradle.properties` sets no `org.gradle.jvmargs`, and R8 in `:extensions:twitter:minifyReleaseWithR8` dies with `OutOfMemoryError: Java heap space` on the default; pass `-Dorg.gradle.jvmargs=-Xmx8g`.
 - **Build with JDK 17.** On JDK 22 the build dies in AGP's `JdkImageTransform` because `jlink` rejects the arguments AGP passes. CI uses temurin 17.
 - **The Android SDK needs `build-tools;36.0.0` and `platforms;android-36`** with licences accepted. An `ANDROID_HOME` pointing at a root-owned stub cannot be self-installed into, so `sdk.dir` in `local.properties` (gitignored, and it takes precedence over the environment) is the way to point at a usable SDK. Once one is writable, AGP pulls in the extra platforms it needs, such as `android-34`, by itself.
 
@@ -36,7 +38,7 @@ JAVA_HOME=<jdk17> GITHUB_ACTOR=$(gh api user --jq .login) GITHUB_TOKEN=$(gh auth
 Two halves that are compiled separately and only meet at runtime inside the patched app:
 
 - **`patches/`** - Kotlin patches run by the patcher. They match code in the target APK with `Fingerprint`s and inject smali.
-- **`extensions/{twitter,instagram,shared}/`** - Java code compiled into the patched APK. This is where UI, preferences and business logic live. Each has a `stub/` sibling holding `compileOnly` declarations of target-app classes so extension code can reference them without the real APK.
+- **`extensions/{twitter,newx,instagram,shared,all}/`** - Java code compiled into the patched APK. This is where UI, preferences and business logic live. Each has a `stub/` sibling holding `compileOnly` declarations of target-app classes so extension code can reference them without the real APK.
 
 Neither `settings.gradle.kts` nor `build.gradle.kts` lists these modules: the `app.morphe.patches` settings plugin discovers `patches` and every `extensions/**` directory, and applies `defaultNamespace = "app.morphe.extension"`.
 
@@ -51,7 +53,7 @@ val disableAdsPatch = bytecodePatch(name = "Disable ads", default = true) {
 }
 ```
 
-- **Supported app versions live in `patches/src/main/kotlin/app/crimera/patches/{twitter,instagram}/utils/Constants.kt`** (`COMPATIBILITY_X`, `COMPATIBILITY_INSTAGRAM`). A version bump is an edit to the `AppTarget` list there, nothing else. Instagram targets also pin per-ABI `versionCodes`.
+- **Supported app versions live in `patches/src/main/kotlin/app/crimera/patches/{twitter,newx,instagram}/utils/Constants.kt`** (`COMPATIBILITY_X`, `COMPATIBILITY_NEW_X`, `COMPATIBILITY_INSTAGRAM`). A version bump is an edit to the `AppTarget` list there, nothing else. Instagram targets also pin per-ABI `versionCodes`.
 - The same `Constants.kt` holds the class descriptors patches inject calls to (`INTEGRATIONS_PACKAGE`, `PREF_DESCRIPTOR`, `UTILS_DESCRIPTOR`, ...). **These descriptors are strings: nothing checks that an injected call still matches the extension's Java signature.** Renaming or re-signaturing an extension method silently breaks every patch that calls it, and the failure only shows up at patch time or in the patched app.
 - Injected smali is applied via `app.crimera.utils` helpers (`changeFirstString`, `classNameToExtension`, `methodExtractor`, ...) plus the patcher's `InstructionExtensions`.
 
