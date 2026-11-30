@@ -1,3 +1,10 @@
+## [3.14.0](https://github.com/Alpha3288/piko/compare/v3.13.0...v3.14.0) (2026-11-30)
+
+### ✨ New Features
+
+* **instagram:** add a toggle for photo-with-music saves ([4e553cb](https://github.com/Alpha3288/piko/commit/4e553cb8052dc17665a93f2c16e9e8bebae86f04))
+* **instagram:** save photo-with-music posts as images ([b20ddee](https://github.com/Alpha3288/piko/commit/b20ddee3afabb763364a7a7dcccad478b21c70b3))
+
 ## [3.13.0](https://github.com/Alpha3288/piko/compare/v3.12.0...v3.13.0) (2026-11-30)
 
 ### ✨ New Features
