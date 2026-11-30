@@ -99,6 +99,11 @@ public final class DownloadScreen {
                 str("piko_download_set_media_date"),
                 str("piko_download_set_media_date_desc"),
                 Settings.DOWNLOAD_SET_MEDIA_DATE));
+
+        screen.addPreference(helper.switchPreference(
+                str("piko_download_still_video_as_image"),
+                str("piko_download_still_video_as_image_desc"),
+                Settings.DOWNLOAD_STILL_VIDEO_AS_IMAGE));
     }
 
     private void addDownloadFilePreferences(boolean showNameTemplate) {
