@@ -155,6 +155,7 @@ public class DownloadUtils {
         MediaData currentMediaData = mediaInfo.getMediaAt(position);
         int filenameIndex = group.currentFilenameIndex(position);
         Boolean isCurrentMediaVideo = currentMediaData.isVideo();
+        boolean isPhotoWithMusic = isPhotoWithMusic(currentMediaData);
         Boolean currentMediaHasAudio = currentMediaData.hasAudio();
         List<? extends MediaInterface> images = menuResolutions(currentMediaData, MediaType.IMAGE);
         List<? extends MediaInterface> videos = isCurrentMediaVideo
@@ -164,7 +165,8 @@ public class DownloadUtils {
 
         ArrayList<String> options = new ArrayList<>();
         options.add(str("piko_download_current_media"));
-        if (isCurrentMediaVideo) options.add(str("piko_download_as_image"));
+        // The default already saves a photo with music as its picture, so offer the video instead.
+        if (isCurrentMediaVideo) options.add(str(isPhotoWithMusic ? "piko_download_as_video" : "piko_download_as_image"));
         if (currentMediaHasAudio) options.add(str("piko_download_audio"));
         options.add(str("piko_copy_media_link"));
         if (!images.isEmpty()) options.add(str("piko_image_variants"));
@@ -195,6 +197,9 @@ public class DownloadUtils {
 
                     } else if (selectedOption.equals(str("piko_download_as_image"))) {
                         downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.IMAGE);
+
+                    } else if (selectedOption.equals(str("piko_download_as_video"))) {
+                        downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.VIDEO);
 
                     } else if (selectedOption.equals(str("piko_copy_media_link"))) {
                         Utils.setClipboard(MediaUrls.forViewing(currentMediaData.getMediaLink()));
@@ -362,8 +367,11 @@ public class DownloadUtils {
             if (index < 0 || index >= total) throw new IllegalArgumentException("Invalid media index");
             MediaData child = group.itemAt(index);
             MediaData root = group.carouselParent == null ? child : group.carouselParent;
-            requests.add(buildMediaRequest(root, child, group.carouselParent == null ? 0 : index, index, MediaType.ANY,
-                    subFolder, username + "_" + child.getDownloadFilename(MediaType.ANY), null));
+            MediaType type = resolveMediaType(child, MediaType.ANY);
+            DownloadRequest request = buildMediaRequest(root, child, group.carouselParent == null ? 0 : index, index, type,
+                    subFolder, username + "_" + child.getDownloadFilename(type), null);
+            if (type == MediaType.IMAGE && child.isVideo()) addVideoFrameSource(request, child);
+            requests.add(request);
         }
         InstagramDownloadBatch.enqueue(context, requests);
     }
@@ -378,6 +386,7 @@ public class DownloadUtils {
         String subFolder = getSubfolderName(username);
 
         MediaData mediaData = mediaInfo.getMediaAt(position);
+        mediaType = resolveMediaType(mediaData, mediaType);
         if (mediaType.equals(MediaType.AUDIO)) {
             AudioMediaInterface audioMedia = mediaData.getAudioMedia();
             String audioUrl = audioMedia.getAudioUrl();
@@ -399,12 +408,29 @@ public class DownloadUtils {
                     fileName,
                     null
             );
-            if (mediaType == MediaType.IMAGE && mediaData.isVideo()) {
-                request.readDashIndexes = mediaData.getDashIndexReader();
-                request.firstFrameVideo = () -> openCachedCoverVideo(mediaData, request);
-            }
+            if (mediaType == MediaType.IMAGE && mediaData.isVideo()) addVideoFrameSource(request, mediaData);
             enqueueDownload(context, request);
         }
+    }
+
+    /** A photo with music arrives as a video of one still picture, which is worth saving as that picture. */
+    static boolean isPhotoWithMusic(MediaData media) {
+        if (!Pref.downloadStillVideoAsImage()) return false;
+        try {
+            return media.isVideo() && media.isStillVideo();
+        } catch (Exception | LinkageError e) {
+            Logger.printException(() -> "Could not check for a still video", e);
+            return false;
+        }
+    }
+
+    private static MediaType resolveMediaType(MediaData media, MediaType requested) {
+        return requested == MediaType.ANY && isPhotoWithMusic(media) ? MediaType.IMAGE : requested;
+    }
+
+    private static void addVideoFrameSource(DownloadRequest request, MediaData media) {
+        request.readDashIndexes = media.getDashIndexReader();
+        request.firstFrameVideo = () -> openCachedCoverVideo(media, request);
     }
 
     private static InputStream openCachedCoverVideo(MediaData media, DownloadRequest request) throws Exception {

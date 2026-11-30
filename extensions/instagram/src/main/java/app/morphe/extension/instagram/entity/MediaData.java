@@ -346,7 +346,7 @@ public class MediaData extends Entity {
      * Whether the video shows one picture throughout, as a photo with music does: every DASH
      * rendition plays at one frame a second or slower, written as 16384/16384.
      */
-    private boolean isStillVideo() throws Exception {
+    public boolean isStillVideo() throws Exception {
         String manifest = getVideoDashManifest();
         if (manifest == null) return false;
         Matcher rate = FRAME_RATE.matcher(manifest);
