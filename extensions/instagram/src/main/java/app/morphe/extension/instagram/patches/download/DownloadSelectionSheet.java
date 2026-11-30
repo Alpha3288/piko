@@ -188,7 +188,7 @@ final class DownloadSelectionSheet {
     }
 
     private View createRow(MediaData item, int index) throws Exception {
-        boolean video = item.isVideo();
+        boolean video = item.isVideo() && !DownloadUtils.isPhotoWithMusic(item);
         String label = str(video ? "piko_download_video_number" : "piko_download_photo_number", index + 1);
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
