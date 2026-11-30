@@ -427,6 +427,10 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.DOWNLOAD_SET_MEDIA_DATE);
     }
 
+    public static boolean downloadStillVideoAsImage() {
+        return SharedPref.getBooleanPref(Settings.DOWNLOAD_STILL_VIDEO_AS_IMAGE);
+    }
+
     public static boolean preferDashFormat() {
         return SharedPref.getBooleanPref(Settings.PREFER_DASH_FORMAT);
     }

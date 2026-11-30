@@ -234,6 +234,8 @@
     <string name="piko_embed_download_metadata_desc">Adds the caption, post link, creator, and upload date to downloaded MP4 files</string>
     <string name="piko_download_set_media_date">Set media date</string>
     <string name="piko_download_set_media_date_desc">Stamps the downloaded file with the date the media was posted, so gallery apps group it by post date</string>
+    <string name="piko_download_still_video_as_image">Save photos with music as images</string>
+    <string name="piko_download_still_video_as_image_desc">Saves the picture of a video that only shows one still image over music. \"Download as video\" in the download options still saves the video</string>
     <string name="piko_download_conflict_policy">When media already exists</string>
     <string name="piko_download_conflict_policy_desc">Applies to files with the same name in the selected download folder</string>
     <string name="piko_download_conflict_rename">Save with a new name</string>
