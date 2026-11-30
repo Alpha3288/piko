@@ -94,6 +94,11 @@ public final class DownloadScreen {
                 str("piko_embed_download_metadata"),
                 str("piko_embed_download_metadata_desc"),
                 Settings.EMBED_DOWNLOAD_METADATA));
+
+        screen.addPreference(helper.switchPreference(
+                str("piko_download_set_media_date"),
+                str("piko_download_set_media_date_desc"),
+                Settings.DOWNLOAD_SET_MEDIA_DATE));
     }
 
     private void addDownloadFilePreferences(boolean showNameTemplate) {
