@@ -13,6 +13,7 @@ import android.preference.PreferenceScreen;
 
 import app.morphe.extension.crimera.legacydownloader.StorageUtils;
 import app.morphe.extension.crimera.sharedPreference.SharedPref;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
 import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.settings.SettingsStatus;
 import app.morphe.extension.instagram.settings.preference.PreferenceHelper;
@@ -111,6 +112,12 @@ public final class DownloadScreen {
                 str("piko_download_conflict_policy"),
                 str("piko_download_conflict_policy_desc"),
                 Settings.DOWNLOAD_CONFLICT_POLICY));
+
+        screen.addPreference(helper.buttonPreference(
+                str("piko_download_history_clear"),
+                String.format(str("piko_download_history_clear_summary"),
+                        PikoDownloadHistoryDb.getInstance(context).count()),
+                "piko_download_history_clear"));
 
         if (showNameTemplate) {
             screen.addPreference(helper.downloadFileNameTemplatePreference(
