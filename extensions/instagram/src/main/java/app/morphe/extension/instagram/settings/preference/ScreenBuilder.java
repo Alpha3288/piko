@@ -33,6 +33,7 @@ import app.morphe.extension.instagram.settings.preference.fragments.FragmentHook
 import app.morphe.extension.instagram.settings.preference.widgets.*;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.instagram.utils.Pref;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.theme.MaterialYouTheme;
 
@@ -1015,6 +1016,15 @@ public class ScreenBuilder {
                         str("piko_download_conflict_policy"),
                         str("piko_download_conflict_policy_desc"),
                         Settings.DOWNLOAD_CONFLICT_POLICY
+                )
+        );
+
+        addPreference(
+                helper.buttonPreference(
+                        str("piko_download_history_clear"),
+                        String.format(str("piko_download_history_clear_summary"),
+                                PikoDownloadHistoryDb.getInstance(Utils.getContext()).count()),
+                        "piko_download_history_clear"
                 )
         );
 
