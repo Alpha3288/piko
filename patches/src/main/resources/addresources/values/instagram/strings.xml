@@ -280,6 +280,7 @@
     <string name="piko_download_file_name_token_variant_suffix">Variant</string>
     <string name="piko_download_current_media">Download current media</string>
     <string name="piko_download_again">Download again</string>
+    <string name="piko_downloaded_badge">Downloaded</string>
     <string name="piko_download_as_image">Download as image</string>
     <string name="piko_download_as_video">Download as video</string>
     <string name="piko_video_variants">Video variants</string>

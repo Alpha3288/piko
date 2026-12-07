@@ -629,6 +629,20 @@ public class DownloadUtils {
         return mediaPk.isEmpty() ? null : PikoDownloadHistoryDb.key(mediaPk, kind);
     }
 
+    /** Ids of every item a download button covers; empty when any is unreadable, which shows no badge. */
+    private static List<String> mediaPks(Object media, UserSession userSession) {
+        try {
+            MediaData post = new MediaData(media, userSession);
+            int size = post.getCarouselSize();
+            List<String> mediaPks = new ArrayList<>(size);
+            for (int index = 0; index < size; index++) mediaPks.add(post.getMediaAt(index).getMediaPkId());
+            return mediaPks;
+        } catch (Exception | LinkageError e) {
+            Logger.printException(() -> "Could not read the media ids for the downloaded badge", e);
+            return Collections.emptyList();
+        }
+    }
+
     /** The post's upload time from taken_at, or from its media id when taken_at is missing; null when neither is known. */
     private static Long uploadTimestampMillis(MediaData mediaData) {
         try {
@@ -697,6 +711,7 @@ public class DownloadUtils {
                     v -> downloadPost(context, userSession, media, currentMediaIndex(mediaState)));
             bindDownloadLongClick(button,
                     v -> onPostDownloadLongClick(context, userSession, media, currentMediaIndex(mediaState)));
+            DownloadedBadge.bind(button, mediaPks(media, userSession), feedDownloadButtonDescription());
         } catch (Exception e) {
             Logger.printException(() -> "addFeedDownloadButton failure", e);
         }
@@ -736,6 +751,7 @@ public class DownloadUtils {
     private static void removeFeedDownloadButton(View rootView) {
         View existing = rootView.findViewWithTag(FEED_DOWNLOAD_BUTTON_TAG);
         if (existing == null) return;
+        if (existing instanceof ImageView) DownloadedBadge.unbind((ImageView) existing);
         ViewParent parent = existing.getParent();
         if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(existing);
     }
@@ -795,7 +811,10 @@ public class DownloadUtils {
             ImageView button = row.findViewWithTag(STORY_DOWNLOAD_BUTTON_TAG);
             if (media == null || !SettingsStatus.storyDownloadButton || !Pref.enableDownload()
                     || !SharedPref.getBooleanPref(Settings.STORY_DOWNLOAD_BUTTON) || isOwnStory(media, userSession)) {
-                if (button != null) row.removeView(button);
+                if (button != null) {
+                    DownloadedBadge.unbind(button);
+                    row.removeView(button);
+                }
                 return;
             }
 
@@ -810,6 +829,7 @@ public class DownloadUtils {
                 downloadStory(v, userSession, media, reel, true);
                 return true;
             });
+            DownloadedBadge.bind(button, mediaPks(media, userSession), str("piko_download_current_media"));
         } catch (Exception e) {
             Logger.printException(() -> "addStoryDownloadButton failure", e);
         }
