@@ -244,7 +244,7 @@ public class DownloadUtils {
     }
 
 
-    // Direct actions for the top level of the menus, which skip the options dialog.
+    // Direct actions for the top level of the menus and for direct download, which skip the options dialog.
     public static void downloadCurrent(Context context, UserSession userSession, Object mediaObject, int position) {
         try {
             position = position < 1 ? 0 : position;
@@ -277,15 +277,14 @@ public class DownloadUtils {
     }
 
     public static void downloadPost(Context context,  UserSession userSession, Object mediaObject, int position) {
+        if (directDownloadEnabled()) {
+            downloadCurrent(context, userSession, mediaObject, position);
+            return;
+        }
         try {
             position = position < 1 ? 0 : position;
             MediaData mediaInfo = new MediaData(mediaObject, userSession);
-            if (directDownloadEnabled()) {
-                downloadMedia(context, mediaInfo, position, MediaType.ANY);
-            } else {
-                downloadDialogBox(context, mediaInfo, position, DownloadMediaGroup.carousel(mediaInfo), null);
-            }
-
+            downloadDialogBox(context, mediaInfo, position, DownloadMediaGroup.carousel(mediaInfo), null);
         } catch (Exception e) {
             PikoUtils.logger(e);
             Logger.printException(() -> "Error at downloadPost", e);
@@ -489,6 +488,7 @@ public class DownloadUtils {
                 : mediaType == MediaType.IMAGE ? childMediaData.getImageLink() : childMediaData.getMediaLink();
 
         boolean embedMetadata = isVideo && Pref.embedDownloadMetadata();
+        Long uploadTimestampMillis = uploadTimestampMillis(rootMediaData);
         String caption = null;
         try {
             String template = Pref.downloadFileNameTemplate();
@@ -507,10 +507,6 @@ public class DownloadUtils {
             }
             UserData userData = rootMediaData.getUserData();
             String username = userData.getUsername();
-            Long takenAtSeconds = rootMediaData.getTakenAtSeconds();
-            Long uploadTimestampMillis = takenAtSeconds == null
-                    ? null
-                    : takenAtSeconds * 1000L;
             String variantSuffix = variantTag == null || variantTag.trim().isEmpty()
                     ? ""
                     : variantTag;
@@ -545,7 +541,9 @@ public class DownloadUtils {
         }
 
         DownloadRequest request = createDownloadRequest(mediaUrl, subFolder, fileName);
-        if (Pref.downloadSetMediaDate()) request.publishedTimeMillis = publishedTimeMillis(rootMediaData);
+        if (Pref.downloadSetMediaDate() && uploadTimestampMillis != null) {
+            request.publishedTimeMillis = uploadTimestampMillis;
+        }
         if (isVideo) {
             request.audioUrl = variant == null ? null : variant.getAudioUrl();
             request.readDashIndexes = childMediaData.getDashIndexReader();
@@ -575,10 +573,6 @@ public class DownloadUtils {
 
         try {
             String username = rootMediaData.getUserData().getUsername();
-            Long takenAtSeconds = rootMediaData.getTakenAtSeconds();
-            Long uploadTimestampMillis = takenAtSeconds == null
-                    ? null
-                    : takenAtSeconds * 1000L;
             request.metadata = new DownloadMetadata(
                     caption,
                     Links.generatePostLink(rootMediaData, postPosition),
@@ -610,16 +604,18 @@ public class DownloadUtils {
         }
     }
 
-    private static long publishedTimeMillis(MediaData mediaData) {
+    /** The post's upload time from taken_at, or from its media id when taken_at is missing; null when neither is known. */
+    private static Long uploadTimestampMillis(MediaData mediaData) {
         try {
             Long takenAtSeconds = mediaData.getTakenAtSeconds();
             if (takenAtSeconds != null && takenAtSeconds > 0) {
                 return takenAtSeconds * 1000L;
             }
         } catch (Exception | LinkageError ignored) {
-            // The id-derived time below still dates the file when taken_at cannot be read.
+            // The id-derived time below still dates the download when taken_at cannot be read.
         }
-        return mediaData.getPublishedTimeMillis();
+        long idTimeMillis = mediaData.getIdTimestampMillis();
+        return idTimeMillis > 0 ? idTimeMillis : null;
     }
 
     public static void downloadCommentMedia(Context context, MediaData media, String subFolder, String fileName) throws Exception {
