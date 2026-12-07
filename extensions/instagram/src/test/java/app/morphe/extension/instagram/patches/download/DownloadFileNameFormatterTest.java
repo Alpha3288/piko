@@ -1,6 +1,7 @@
 package app.morphe.extension.instagram.patches.download;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -43,6 +44,37 @@ public class DownloadFileNameFormatterTest {
         String prefix = "123456789012345678901234567890123456789";
         assertEquals(prefix + "🌸_123.jpg", DownloadFileNameFormatter.format("{caption}_{media_id}",
                 photo(UPLOADED, prefix + "🌸more text"), ".jpg", TOKYO));
+    }
+
+    private static DownloadFileNameFormatter.Values carouselChild(int index, int size, String variant) {
+        return new DownloadFileNameFormatter.Values("alice", "Alice Liddell", "42", "123", "ABC",
+                UPLOADED, DOWNLOADED, "image", "carousel", null, index, size, variant);
+    }
+
+    @Test
+    public void customPatternsFormatUploadAndDownloadDates() {
+        DownloadFileNameFormatter.Values values = carouselChild(0, 1, "");
+        String template = "{upload_date:yyyyMMdd}_{download_time:HHmm}_{full_name}_{user_id}";
+        assertTrue(DownloadFileNameFormatter.isValidTemplate(template));
+        assertEquals("20261128_0004_Alice Liddell_42.jpg",
+                DownloadFileNameFormatter.format(template, values, ".jpg", TOKYO));
+    }
+
+    @Test
+    public void patternsAreRejectedOnTokensThatAreNotDatesOrTimes() {
+        assertFalse(DownloadFileNameFormatter.isValidTemplate("{upload_timestamp:yyyy}"));
+        assertFalse(DownloadFileNameFormatter.isValidTemplate("{username:yyyy}"));
+        assertFalse(DownloadFileNameFormatter.isValidTemplate("{upload_date:}"));
+    }
+
+    @Test
+    public void carouselChildrenAndVariantsStayApartWhenTheTemplateOmitsThem() {
+        assertEquals("ABC_2026-12-03_1080x1440_2.jpg", DownloadFileNameFormatter.format(
+                "{shortcode}_{download_date}", carouselChild(1, 3, "1080x1440"), ".jpg", TOKYO));
+        assertEquals("ABC_123.jpg", DownloadFileNameFormatter.format(
+                "{shortcode}_{media_id}", carouselChild(1, 3, ""), ".jpg", TOKYO));
+        assertEquals("ABC.jpg", DownloadFileNameFormatter.format(
+                "{shortcode}", carouselChild(0, 1, ""), ".jpg", TOKYO));
     }
 
     @Test
