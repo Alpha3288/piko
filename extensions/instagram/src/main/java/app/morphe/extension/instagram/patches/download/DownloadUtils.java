@@ -62,6 +62,7 @@ import app.morphe.extension.crimera.legacydownloader.DownloadMetadata;
 import app.morphe.extension.crimera.legacydownloader.DownloadRequest;
 import app.morphe.extension.crimera.legacydownloader.MediaType;
 import app.morphe.extension.crimera.PikoUtils;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
 
 import com.instagram.common.session.UserSession;
 
@@ -123,7 +124,8 @@ public class DownloadUtils {
                             data,
                             System.currentTimeMillis()
                     );
-                    enqueueDownload(context, request);
+                    // A rendition picked by hand is a deliberate choice, so the history does not veto it.
+                    enqueueDownload(context, request, false);
                 } catch (Exception e) {
                     PikoUtils.logger(e);
                     Logger.printException(() -> "Error at buildVariantDialogBox", e);
@@ -397,6 +399,7 @@ public class DownloadUtils {
             String fileName = DownloadFileNameFormatter.safeFilename(audioMedia.getDownloadName(), ".m4a");
             DownloadRequest request = createDownloadRequest(audioUrl, Constants.DEFAULT_AUDIO_FOLDER, fileName);
             request.readDashIndexes = mediaData.getDashIndexReader(audioUrl);
+            request.historyKey = historyKey(mediaData, PikoDownloadHistoryDb.KIND_AUDIO);
             audioMedia.prepareDownload(request);
             enqueueDownload(context, request);
 
@@ -541,6 +544,8 @@ public class DownloadUtils {
         }
 
         DownloadRequest request = createDownloadRequest(mediaUrl, subFolder, fileName);
+        request.historyKey = historyKey(childMediaData,
+                isVideo ? PikoDownloadHistoryDb.KIND_VIDEO : PikoDownloadHistoryDb.KIND_IMAGE);
         if (Pref.downloadSetMediaDate() && uploadTimestampMillis != null) {
             request.publishedTimeMillis = uploadTimestampMillis;
         }
@@ -602,6 +607,12 @@ public class DownloadUtils {
         } catch (Exception | LinkageError e) {
             return "";
         }
+    }
+
+    /** Null leaves a download untracked when its media id cannot be read. */
+    private static String historyKey(MediaData media, String kind) {
+        String mediaPk = readOrEmpty(media::getMediaPkId);
+        return mediaPk.isEmpty() ? null : PikoDownloadHistoryDb.key(mediaPk, kind);
     }
 
     /** The post's upload time from taken_at, or from its media id when taken_at is missing; null when neither is known. */
@@ -876,7 +887,11 @@ public class DownloadUtils {
     }
 
     private static void enqueueDownload(Context context, DownloadRequest request) {
-        InstagramDownloadBatch.enqueue(context, Collections.singletonList(request));
+        enqueueDownload(context, request, true);
+    }
+
+    private static void enqueueDownload(Context context, DownloadRequest request, boolean checkHistory) {
+        InstagramDownloadBatch.enqueue(context, Collections.singletonList(request), checkHistory);
     }
 
     public static void externalDownloader(Object mediaObject, int currentMediaIndex){
