@@ -161,6 +161,9 @@ public class DownloadUtils {
 
         ArrayList<String> options = new ArrayList<>();
         options.add(str("piko_download_current_media"));
+        if (PikoDownloadHistoryDb.getInstance(context).containsAnyVisual(readOrEmpty(currentMediaData::getMediaPkId))) {
+            options.add(str("piko_download_again"));
+        }
         // The default already saves a photo with music as its picture, so offer the video instead.
         if (isCurrentMediaVideo) options.add(str(isPhotoWithMusic ? "piko_download_as_video" : "piko_download_as_image"));
         if (currentMediaHasAudio) options.add(str("piko_download_audio"));
@@ -190,6 +193,9 @@ public class DownloadUtils {
 
                     if (selectedOption.equals(str("piko_download_current_media"))) {
                         downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.ANY);
+
+                    } else if (selectedOption.equals(str("piko_download_again"))) {
+                        downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.ANY, true);
 
                     } else if (selectedOption.equals(str("piko_download_as_image"))) {
                         downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.IMAGE);
@@ -388,6 +394,12 @@ public class DownloadUtils {
 
     private static void downloadMedia(Context context, MediaData mediaInfo, int position, int filenameIndex,
                                       MediaType mediaType) throws Exception {
+        downloadMedia(context, mediaInfo, position, filenameIndex, mediaType, false);
+    }
+
+    /** force replaces any same-name file and ignores the history, for a re-download the user asked for. */
+    private static void downloadMedia(Context context, MediaData mediaInfo, int position, int filenameIndex,
+                                      MediaType mediaType, boolean force) throws Exception {
         String username = mediaInfo.getUserData().getUsername();
         String subFolder = getSubfolderName(username);
 
@@ -401,7 +413,8 @@ public class DownloadUtils {
             request.readDashIndexes = mediaData.getDashIndexReader(audioUrl);
             request.historyKey = historyKey(mediaData, PikoDownloadHistoryDb.KIND_AUDIO);
             audioMedia.prepareDownload(request);
-            enqueueDownload(context, request);
+            if (force) request.conflictPolicy = DownloadRequest.ConflictPolicy.OVERWRITE;
+            enqueueDownload(context, request, !force);
 
         } else {
             String fileName = username + "_" + mediaData.getDownloadFilename(mediaType);
@@ -417,7 +430,8 @@ public class DownloadUtils {
                     System.currentTimeMillis()
             );
             if (mediaType == MediaType.IMAGE && mediaData.isVideo()) addVideoFrameSource(request, mediaData);
-            enqueueDownload(context, request);
+            if (force) request.conflictPolicy = DownloadRequest.ConflictPolicy.OVERWRITE;
+            enqueueDownload(context, request, !force);
         }
     }
 
