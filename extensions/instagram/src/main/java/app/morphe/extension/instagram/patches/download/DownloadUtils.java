@@ -232,7 +232,7 @@ public class DownloadUtils {
     }
 
 
-    // Direct actions for the top level of the menus, which skip the options dialog.
+    // Direct actions for the top level of the menus and for direct download, which skip the options dialog.
     public static void downloadCurrent(Context context, UserSession userSession, Object mediaObject, int position) {
         try {
             position = position < 1 ? 0 : position;
@@ -270,15 +270,15 @@ public class DownloadUtils {
 
     static void downloadPost(Context context, UserSession userSession, Object mediaObject, int position,
                              View reelButton, boolean longPress) {
+        if (!longPress && directDownloadEnabled()) {
+            downloadCurrent(context, userSession, mediaObject, position);
+            return;
+        }
         try {
             position = Math.max(0, position);
             MediaData mediaInfo = new MediaData(mediaObject, userSession);
-            if (!longPress && directDownloadEnabled()) {
-                downloadMedia(context, mediaInfo, position, MediaType.ANY);
-            } else {
-                downloadAllOrShowOptions(context, mediaInfo, position, DownloadMediaGroup.carousel(mediaInfo),
-                        reelButton, longPress);
-            }
+            downloadAllOrShowOptions(context, mediaInfo, position, DownloadMediaGroup.carousel(mediaInfo),
+                    reelButton, longPress);
         } catch (Exception e) {
             PikoUtils.logger(e);
             Logger.printException(() -> "Error at downloadPost", e);
