@@ -1,3 +1,9 @@
+## [3.15.0](https://github.com/Alpha3288/piko/compare/v3.14.0...v3.15.0) (2026-12-07)
+
+### ✨ New Features
+
+* sync with upstream dev ([fa5b365](https://github.com/Alpha3288/piko/commit/fa5b365705eee2ae63a1bd374facdb83a52d2b6b))
+
 ## [3.14.0](https://github.com/Alpha3288/piko/compare/v3.13.0...v3.14.0) (2026-11-30)
 
 ### ✨ New Features
