@@ -62,6 +62,7 @@ import app.morphe.extension.crimera.legacydownloader.DownloadMetadata;
 import app.morphe.extension.crimera.legacydownloader.DownloadRequest;
 import app.morphe.extension.crimera.legacydownloader.MediaType;
 import app.morphe.extension.crimera.PikoUtils;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
 
 import com.instagram.common.session.UserSession;
 
@@ -123,7 +124,8 @@ public class DownloadUtils {
                             data,
                             System.currentTimeMillis()
                     );
-                    enqueueDownload(context, request);
+                    // A rendition picked by hand is a deliberate choice, so the history does not veto it.
+                    enqueueDownload(context, request, false);
                 } catch (Exception e) {
                     PikoUtils.logger(e);
                     Logger.printException(() -> "Error at buildVariantDialogBox", e);
@@ -159,6 +161,9 @@ public class DownloadUtils {
 
         ArrayList<String> options = new ArrayList<>();
         options.add(str("piko_download_current_media"));
+        if (PikoDownloadHistoryDb.getInstance(context).containsAnyVisual(readOrEmpty(currentMediaData::getMediaPkId))) {
+            options.add(str("piko_download_again"));
+        }
         // The default already saves a photo with music as its picture, so offer the video instead.
         if (isCurrentMediaVideo) options.add(str(isPhotoWithMusic ? "piko_download_as_video" : "piko_download_as_image"));
         if (currentMediaHasAudio) options.add(str("piko_download_audio"));
@@ -188,6 +193,9 @@ public class DownloadUtils {
 
                     if (selectedOption.equals(str("piko_download_current_media"))) {
                         downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.ANY);
+
+                    } else if (selectedOption.equals(str("piko_download_again"))) {
+                        downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.ANY, true);
 
                     } else if (selectedOption.equals(str("piko_download_as_image"))) {
                         downloadMedia(context, mediaInfo, position, filenameIndex, MediaType.IMAGE);
@@ -386,6 +394,12 @@ public class DownloadUtils {
 
     private static void downloadMedia(Context context, MediaData mediaInfo, int position, int filenameIndex,
                                       MediaType mediaType) throws Exception {
+        downloadMedia(context, mediaInfo, position, filenameIndex, mediaType, false);
+    }
+
+    /** force replaces any same-name file and ignores the history, for a re-download the user asked for. */
+    private static void downloadMedia(Context context, MediaData mediaInfo, int position, int filenameIndex,
+                                      MediaType mediaType, boolean force) throws Exception {
         String username = mediaInfo.getUserData().getUsername();
         String subFolder = getSubfolderName(username);
 
@@ -397,8 +411,10 @@ public class DownloadUtils {
             String fileName = DownloadFileNameFormatter.safeFilename(audioMedia.getDownloadName(), ".m4a");
             DownloadRequest request = createDownloadRequest(audioUrl, Constants.DEFAULT_AUDIO_FOLDER, fileName);
             request.readDashIndexes = mediaData.getDashIndexReader(audioUrl);
+            request.historyKey = historyKey(mediaData, PikoDownloadHistoryDb.KIND_AUDIO);
             audioMedia.prepareDownload(request);
-            enqueueDownload(context, request);
+            if (force) request.conflictPolicy = DownloadRequest.ConflictPolicy.OVERWRITE;
+            enqueueDownload(context, request, !force);
 
         } else {
             String fileName = username + "_" + mediaData.getDownloadFilename(mediaType);
@@ -414,7 +430,8 @@ public class DownloadUtils {
                     System.currentTimeMillis()
             );
             if (mediaType == MediaType.IMAGE && mediaData.isVideo()) addVideoFrameSource(request, mediaData);
-            enqueueDownload(context, request);
+            if (force) request.conflictPolicy = DownloadRequest.ConflictPolicy.OVERWRITE;
+            enqueueDownload(context, request, !force);
         }
     }
 
@@ -541,6 +558,8 @@ public class DownloadUtils {
         }
 
         DownloadRequest request = createDownloadRequest(mediaUrl, subFolder, fileName);
+        request.historyKey = historyKey(childMediaData,
+                isVideo ? PikoDownloadHistoryDb.KIND_VIDEO : PikoDownloadHistoryDb.KIND_IMAGE);
         if (Pref.downloadSetMediaDate() && uploadTimestampMillis != null) {
             request.publishedTimeMillis = uploadTimestampMillis;
         }
@@ -601,6 +620,26 @@ public class DownloadUtils {
             return value == null ? "" : value;
         } catch (Exception | LinkageError e) {
             return "";
+        }
+    }
+
+    /** Null leaves a download untracked when its media id cannot be read. */
+    private static String historyKey(MediaData media, String kind) {
+        String mediaPk = readOrEmpty(media::getMediaPkId);
+        return mediaPk.isEmpty() ? null : PikoDownloadHistoryDb.key(mediaPk, kind);
+    }
+
+    /** Ids of every item a download button covers; empty when any is unreadable, which shows no badge. */
+    private static List<String> mediaPks(Object media, UserSession userSession) {
+        try {
+            MediaData post = new MediaData(media, userSession);
+            int size = post.getCarouselSize();
+            List<String> mediaPks = new ArrayList<>(size);
+            for (int index = 0; index < size; index++) mediaPks.add(post.getMediaAt(index).getMediaPkId());
+            return mediaPks;
+        } catch (Exception | LinkageError e) {
+            Logger.printException(() -> "Could not read the media ids for the downloaded badge", e);
+            return Collections.emptyList();
         }
     }
 
@@ -672,6 +711,7 @@ public class DownloadUtils {
                     v -> downloadPost(context, userSession, media, currentMediaIndex(mediaState)));
             bindDownloadLongClick(button,
                     v -> onPostDownloadLongClick(context, userSession, media, currentMediaIndex(mediaState)));
+            DownloadedBadge.bind(button, mediaPks(media, userSession), feedDownloadButtonDescription());
         } catch (Exception e) {
             Logger.printException(() -> "addFeedDownloadButton failure", e);
         }
@@ -711,6 +751,7 @@ public class DownloadUtils {
     private static void removeFeedDownloadButton(View rootView) {
         View existing = rootView.findViewWithTag(FEED_DOWNLOAD_BUTTON_TAG);
         if (existing == null) return;
+        if (existing instanceof ImageView) DownloadedBadge.unbind((ImageView) existing);
         ViewParent parent = existing.getParent();
         if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(existing);
     }
@@ -770,7 +811,10 @@ public class DownloadUtils {
             ImageView button = row.findViewWithTag(STORY_DOWNLOAD_BUTTON_TAG);
             if (media == null || !SettingsStatus.storyDownloadButton || !Pref.enableDownload()
                     || !SharedPref.getBooleanPref(Settings.STORY_DOWNLOAD_BUTTON) || isOwnStory(media, userSession)) {
-                if (button != null) row.removeView(button);
+                if (button != null) {
+                    DownloadedBadge.unbind(button);
+                    row.removeView(button);
+                }
                 return;
             }
 
@@ -785,6 +829,7 @@ public class DownloadUtils {
                 downloadStory(v, userSession, media, reel, true);
                 return true;
             });
+            DownloadedBadge.bind(button, mediaPks(media, userSession), str("piko_download_current_media"));
         } catch (Exception e) {
             Logger.printException(() -> "addStoryDownloadButton failure", e);
         }
@@ -876,7 +921,11 @@ public class DownloadUtils {
     }
 
     private static void enqueueDownload(Context context, DownloadRequest request) {
-        InstagramDownloadBatch.enqueue(context, Collections.singletonList(request));
+        enqueueDownload(context, request, true);
+    }
+
+    private static void enqueueDownload(Context context, DownloadRequest request, boolean checkHistory) {
+        InstagramDownloadBatch.enqueue(context, Collections.singletonList(request), checkHistory);
     }
 
     public static void externalDownloader(Object mediaObject, int currentMediaIndex){

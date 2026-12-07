@@ -25,6 +25,7 @@ import app.morphe.extension.instagram.patches.download.DownloadMapping;
 import app.morphe.extension.instagram.patches.devFlags.RecommendedFlags;
 import app.morphe.extension.instagram.constants.UI;
 import app.morphe.extension.instagram.utils.InstaUtils;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
 import app.morphe.extension.instagram.patches.focusLock.FocusLockDialogs;
 import app.morphe.extension.instagram.patches.dm.HiddenChats;
 import app.morphe.extension.instagram.patches.dm.SavedMessagesHook;
@@ -63,6 +64,23 @@ public class ButtonPref extends Preference {
                 .show();
     }
 
+    private void confirmClearDownloadHistory() {
+        new AlertDialog.Builder(InstagramPreferenceStyle.dialogContext(context))
+                .setTitle(getTitle())
+                .setMessage(str("piko_download_history_clear_confirm"))
+                .setNegativeButton(str("piko_cancel"), null)
+                .setPositiveButton(str("piko_ok"), (dialog, which) -> Utils.runOnBackgroundThread(() -> {
+                    PikoDownloadHistoryDb history = PikoDownloadHistoryDb.getInstance(context);
+                    history.clear();
+                    int remaining = history.count();
+                    Utils.runOnMainThread(() -> {
+                        setSummary(String.format(str("piko_download_history_clear_summary"), remaining));
+                        Utils.showToastShort(str("piko_download_history_cleared"));
+                    });
+                }))
+                .show();
+    }
+
     private static void showFontDeleteResult(FontStorage.DeleteResult result) {
         Utils.showToastShort(str(
                 result == FontStorage.DeleteResult.DELETED ? "piko_pref_delete_font_success" :
@@ -86,6 +104,9 @@ public class ButtonPref extends Preference {
                             || key.equals("piko_download_set_path") || key.equals("piko_pref_add_font")
                             || key.equals("piko_pref_add_emoji")) {
                         ActivityHook.launchFragment((Activity) context, key);
+
+                    } else if (key.equals("piko_download_history_clear")) {
+                        confirmClearDownloadHistory();
 
                     } else if (key.equals("piko_reset_pref")) {
                         InstaUtils.showResetSettingsDialog(context);

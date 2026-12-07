@@ -258,6 +258,10 @@
     <string name="piko_download_conflict_skip">Skip already-downloaded media</string>
     <string name="piko_download_conflict_overwrite">Overwrite the existing file</string>
     <string name="piko_download_media_exists">Media already exists</string>
+    <string name="piko_download_history_clear">Clear download history</string>
+    <string name="piko_download_history_clear_summary">%d downloaded items remembered</string>
+    <string name="piko_download_history_clear_confirm">Forget every downloaded item? Files are not deleted.</string>
+    <string name="piko_download_history_cleared">Download history cleared</string>
     <string name="piko_download_file_name_template">Filename format</string>
     <string name="piko_download_file_name_template_invalid">Invalid filename</string>
     <string name="piko_download_file_name_insert_token">Insert %1$s</string>
@@ -279,6 +283,8 @@
     <string name="piko_download_file_name_token_carousel_index">Carousel</string>
     <string name="piko_download_file_name_token_variant_suffix">Variant</string>
     <string name="piko_download_current_media">Download current media</string>
+    <string name="piko_download_again">Download again</string>
+    <string name="piko_downloaded_badge">Downloaded</string>
     <string name="piko_download_as_image">Download as image</string>
     <string name="piko_download_as_video">Download as video</string>
     <string name="piko_video_variants">Video variants</string>

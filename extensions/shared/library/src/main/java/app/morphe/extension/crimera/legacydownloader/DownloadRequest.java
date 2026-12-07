@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -171,6 +172,10 @@ public class DownloadRequest {
     public long firstFrameMinPixels;
     /** Publication time in milliseconds, or 0 to leave the file's own timestamps alone. */
     public long publishedTimeMillis;
+    /** Identifies the media in the app's download history; null leaves the download untracked. */
+    public String historyKey;
+    /** Runs on the download thread once the media is in the folder, whether written now or already present. */
+    public Consumer<DownloadRequest> onSaved;
 
     public DownloadRequest(String url, String subFolder, String fileName) {
         this.url = url;

@@ -6,6 +6,8 @@
 
 package app.morphe.extension.instagram.patches.download;
 
+import static app.morphe.extension.instagram.utils.IgStr.str;
+
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.hardware.display.DisplayManager;
@@ -21,12 +23,28 @@ import java.util.Locale;
 import app.morphe.extension.crimera.PikoUtils;
 import app.morphe.extension.crimera.legacydownloader.DownloadRequest;
 import app.morphe.extension.crimera.legacydownloader.MediaDownloader;
+import app.morphe.extension.instagram.db.PikoDownloadHistoryDb;
+import app.morphe.extension.shared.Utils;
 
 final class InstagramDownloadBatch {
     private static volatile String cachedUserAgent;
 
     static void enqueue(Context context, List<DownloadRequest> requests) {
-        MediaDownloader.shared(context).enqueueBatch(requests, request -> {
+        enqueue(context, requests, true);
+    }
+
+    /** checkHistory is false when the user picked this exact download, so the history must not veto it. */
+    static void enqueue(Context context, List<DownloadRequest> requests, boolean checkHistory) {
+        PikoDownloadHistoryDb history = PikoDownloadHistoryDb.getInstance(context);
+        List<DownloadRequest> pending = checkHistory
+                ? DownloadHistoryFilter.dropKnown(requests, history::contains)
+                : requests;
+        if (pending.size() < requests.size()) Utils.showToastShort(str("piko_download_media_exists"));
+        if (pending.isEmpty()) return;
+        for (DownloadRequest request : pending) {
+            if (request.historyKey != null) request.onSaved = saved -> history.record(saved.historyKey);
+        }
+        MediaDownloader.shared(context).enqueueBatch(pending, request -> {
             request.localSource = url -> openLocal(request, url);
             request.userAgent = InstagramDownloadBatch::userAgent;
             if (request.prepareQualitySources != null) {

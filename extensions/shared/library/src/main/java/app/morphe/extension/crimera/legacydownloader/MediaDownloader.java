@@ -176,6 +176,7 @@ public final class MediaDownloader {
             Uri existing = request.conflictPolicy == DownloadRequest.ConflictPolicy.RENAME ? null
                     : children.get(request.fileName);
             if (existing != null && request.conflictPolicy == DownloadRequest.ConflictPolicy.SKIP) {
+                notifySaved(request);
                 showToast(ExtensionStrings.DOWNLOAD_MEDIA_EXISTS);
                 return;
             }
@@ -212,6 +213,7 @@ public final class MediaDownloader {
                 downloadSources(request, outputDocumentUri, builder, notificationId);
             }
             downloadCompleted = true;
+            notifySaved(request);
 
             // After downloadCompleted so a metadata failure can never delete the finished file.
             MediaTimestamp.apply(context, outputDocumentUri, request.fileName, request.publishedTimeMillis);
@@ -256,6 +258,16 @@ public final class MediaDownloader {
             closeCached(request.cachedAudio);
             if (cover != null) cover.delete();
             if (replacement != null) replacement.delete();
+        }
+    }
+
+    /** A failing history callback must never fail a download that already succeeded. */
+    private static void notifySaved(DownloadRequest request) {
+        if (request.onSaved == null) return;
+        try {
+            request.onSaved.accept(request);
+        } catch (Exception | LinkageError e) {
+            PikoUtils.logger(e);
         }
     }
 
