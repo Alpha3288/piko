@@ -97,7 +97,7 @@ public class MediaData extends Entity {
         return shortCode.reverse().toString();
     }
 
-    public long getPublishedTimeMillis() {
+    public long getIdTimestampMillis() {
         try {
             long pk = Long.parseLong(this.getPostID());
             // getPostID falls back to "0" when the id cannot be read.
