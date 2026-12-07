@@ -1,3 +1,13 @@
+## [3.16.0](https://github.com/Alpha3288/piko/compare/v3.15.0...v3.16.0) (2026-12-07)
+
+### ✨ New Features
+
+* **instagram:** add a download again option ([638c353](https://github.com/Alpha3288/piko/commit/638c3537c123599d6ef8e699ce43db9c806e039c))
+* **instagram:** add a download history store ([8f67572](https://github.com/Alpha3288/piko/commit/8f675728c49543d20ca8974854912b179873cb77))
+* **instagram:** add clear download history ([0ff5f55](https://github.com/Alpha3288/piko/commit/0ff5f553649d6adde62d5a80325f3296c4ffd433))
+* **instagram:** badge downloaded feed and stories ([762ee42](https://github.com/Alpha3288/piko/commit/762ee42ae70507ec82e32eee59e0e1e1856932f7))
+* **instagram:** skip downloads found in history ([0da71ab](https://github.com/Alpha3288/piko/commit/0da71aba216641840611dd0453be838ff7e5d687))
+
 ## [3.16.0-dev.1](https://github.com/Alpha3288/piko/compare/v3.15.0...v3.16.0-dev.1) (2026-12-07)
 
 ### ✨ New Features
