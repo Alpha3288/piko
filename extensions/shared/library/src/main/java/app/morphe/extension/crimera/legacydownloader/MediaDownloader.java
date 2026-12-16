@@ -54,7 +54,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 import app.morphe.extension.crimera.constants.ExtensionStrings;
@@ -722,12 +721,25 @@ public final class MediaDownloader {
         if (directoryUri == null) {
             throw new IOException("Could not create folder " + folderName);
         }
+        // A provider only renames a new folder when the name is taken, so the listing missed the existing one.
+        if (FolderListingChecks.isRenamed(folderName, createdFileName(directoryUri, folderName))) {
+            try {
+                DocumentsContract.deleteDocument(context.getContentResolver(), directoryUri);
+            } catch (Exception | LinkageError e) {
+                PikoUtils.logger(e);
+            }
+            throw new IOException("Download folder listing missed an existing folder");
+        }
 
         return directoryUri;
     }
 
+    private interface ChildrenReader<T> {
+        T read(Cursor cursor, boolean loading) throws IOException;
+    }
+
     /** A null result while loading means that the missing rows could still change the decision. */
-    private <T> T readChildren(Uri parentUri, BiFunction<Cursor, Boolean, T> read) throws IOException {
+    private <T> T readChildren(Uri parentUri, ChildrenReader<T> reader) throws IOException {
         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
                 parentUri, DocumentsContract.getDocumentId(parentUri)
         );
@@ -749,7 +761,7 @@ public final class MediaDownloader {
                 String error = extras == null ? null : extras.getString(DocumentsContract.EXTRA_ERROR);
                 if (error != null) throw new IOException(error);
                 boolean loading = extras != null && extras.getBoolean(DocumentsContract.EXTRA_LOADING);
-                T result = read.apply(cursor, loading);
+                T result = reader.read(cursor, loading);
                 if (!loading || result != null) return result;
 
                 long remaining = deadline - SystemClock.uptimeMillis();
@@ -794,12 +806,15 @@ public final class MediaDownloader {
         return readChildren(parentUri, (cursor, loading) -> {
             if (loading && !allowPartial) return null;
             FolderListing listing = new FolderListing(loading);
+            int rowsRead = 0;
             while (cursor.moveToNext()) {
+                rowsRead++;
                 // Directories reserve names too, but must never be treated as downloaded media.
                 Uri document = DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2)) ? null
                         : DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(1));
                 listing.children.put(cursor.getString(0), document);
             }
+            FolderListingChecks.requireAllRows(cursor, rowsRead);
             return listing;
         });
     }
@@ -819,12 +834,15 @@ public final class MediaDownloader {
 
     private Uri findChildDirectory(Uri parentUri, String displayName) throws IOException {
         return readChildren(parentUri, (cursor, loading) -> {
+            int rowsRead = 0;
             while (cursor.moveToNext()) {
+                rowsRead++;
                 if (displayName.equals(cursor.getString(0))
                         && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
                     return DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(1));
                 }
             }
+            FolderListingChecks.requireAllRows(cursor, rowsRead);
             return null;
         });
     }
