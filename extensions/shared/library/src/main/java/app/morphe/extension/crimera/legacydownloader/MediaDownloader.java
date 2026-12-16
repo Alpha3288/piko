@@ -713,8 +713,28 @@ public final class MediaDownloader {
         if (directoryUri == null) {
             throw new IOException("Could not create folder " + folderName);
         }
+        // A provider only renames a new folder when the name is taken, so the listing missed the existing one.
+        if (FolderListing.isRenamed(folderName, displayName(directoryUri))) {
+            try {
+                DocumentsContract.deleteDocument(context.getContentResolver(), directoryUri);
+            } catch (Exception | LinkageError e) {
+                PikoUtils.logger(e);
+            }
+            throw new IOException("Download folder listing missed an existing folder");
+        }
 
         return directoryUri;
+    }
+
+    /** Null when the provider cannot say, which must not fail a download on its own. */
+    private String displayName(Uri documentUri) {
+        String[] projection = {DocumentsContract.Document.COLUMN_DISPLAY_NAME};
+        try (Cursor cursor = context.getContentResolver().query(documentUri, projection, null, null, null)) {
+            return cursor != null && cursor.moveToFirst() ? cursor.getString(0) : null;
+        } catch (RuntimeException e) {
+            PikoUtils.logger(e);
+            return null;
+        }
     }
 
     /** The folder's children as display name, document id and mime type, once its provider has loaded them all without an error. */
@@ -744,24 +764,30 @@ public final class MediaDownloader {
     private Map<String, Uri> getChildDocuments(Uri parentUri) throws IOException {
         Map<String, Uri> children = new HashMap<>();
         try (Cursor cursor = queryChildren(parentUri)) {
+            int rowsRead = 0;
             while (cursor.moveToNext()) {
+                rowsRead++;
                 // Directories reserve names too, but must never be treated as downloaded media.
                 Uri document = DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2)) ? null
                         : DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(1));
                 children.put(cursor.getString(0), document);
             }
+            FolderListing.requireAllRows(cursor, rowsRead);
         }
         return children;
     }
 
     private Uri findChildDirectory(Uri parentUri, String displayName) throws IOException {
         try (Cursor cursor = queryChildren(parentUri)) {
+            int rowsRead = 0;
             while (cursor.moveToNext()) {
+                rowsRead++;
                 if (displayName.equals(cursor.getString(0))
                         && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
                     return DocumentsContract.buildDocumentUriUsingTree(parentUri, cursor.getString(1));
                 }
             }
+            FolderListing.requireAllRows(cursor, rowsRead);
         }
 
         return null;
