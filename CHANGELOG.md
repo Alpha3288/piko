@@ -1,3 +1,9 @@
+## [3.16.1](https://github.com/Alpha3288/piko/compare/v3.16.0...v3.16.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **downloader:** stop duplicating download folders ([ec8db08](https://github.com/Alpha3288/piko/commit/ec8db083e9c790fbe64be434340f094c5db05b4a))
+
 ## [3.16.0](https://github.com/Alpha3288/piko/compare/v3.15.0...v3.16.0) (2026-12-07)
 
 ### ✨ New Features
