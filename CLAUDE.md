@@ -21,7 +21,7 @@ Unit tests cover only a few resolvers and helpers (mostly NewX), so a change is 
 
 ### Local build prerequisites
 
-The `app.morphe.patches` Gradle plugin and the patcher libraries come from GitHub Packages (`maven.pkg.github.com/MorpheApp/registry`), which requires authentication even though it is public. Credentials resolve from the `gpr.user` / `gpr.key` Gradle properties, falling back to `GITHUB_ACTOR` / `GITHUB_TOKEN`. `.envrc` exports those two from the active `gh` account, but a default `gh` token lacks the `read:packages` scope and the build then fails with `Plugin [id: 'app.morphe.patches'] was not found`. Fix it with `gh auth refresh -s read:packages`, or put a classic PAT in `~/.gradle/gradle.properties`.
+The shared piko libraries (`piko-patches-library`, `morphe-bytecode`) come from GitHub Packages (`maven.pkg.github.com/piko-org`), which requires authentication even for public packages. Credentials resolve from the `gpr.user` / `gpr.key` Gradle properties, falling back to `GITHUB_ACTOR` / `GITHUB_TOKEN`. `.envrc` exports those two from the active `gh` account, but a default `gh` token lacks the `read:packages` scope and dependency resolution then fails. Fix it with `gh auth refresh -s read:packages`, or put a classic PAT in `~/.gradle/gradle.properties`.
 
 `flake.nix` pins a working JDK and Android SDK, but nix and direnv are not installed everywhere, in which case `.envrc` never runs and the toolchain has to be supplied per invocation:
 
@@ -29,7 +29,7 @@ The `app.morphe.patches` Gradle plugin and the patcher libraries come from GitHu
 JAVA_HOME=<jdk17> GITHUB_ACTOR=$(gh api user --jq .login) GITHUB_TOKEN=$(gh auth token) ./gradlew buildAndroid
 ```
 
-- **Give the daemon a larger heap.** `gradle.properties` sets no `org.gradle.jvmargs`, and R8 in `:extensions:twitter:minifyReleaseWithR8` dies with `OutOfMemoryError: Java heap space` on the default; pass `-Dorg.gradle.jvmargs=-Xmx8g`.
+- **Give the daemon a larger heap.** The heap in `gradle.properties` is sized for CI, and R8 in `:extensions:twitter:minifyReleaseWithR8` can die with `OutOfMemoryError: Java heap space`; pass `-Dorg.gradle.jvmargs=-Xmx8g`.
 - **Build with JDK 17.** On JDK 22 the build dies in AGP's `JdkImageTransform` because `jlink` rejects the arguments AGP passes. CI uses temurin 17.
 - **The Android SDK needs `build-tools;36.0.0` and `platforms;android-36`** with licences accepted. An `ANDROID_HOME` pointing at a root-owned stub cannot be self-installed into, so `sdk.dir` in `local.properties` (gitignored, and it takes precedence over the environment) is the way to point at a usable SDK. Once one is writable, AGP pulls in the extra platforms it needs, such as `android-34`, by itself.
 
@@ -40,7 +40,7 @@ Two halves that are compiled separately and only meet at runtime inside the patc
 - **`patches/`** - Kotlin patches run by the patcher. They match code in the target APK with `Fingerprint`s and inject smali.
 - **`extensions/{twitter,newx,instagram,shared,all}/`** - Java code compiled into the patched APK. This is where UI, preferences and business logic live. Each has a `stub/` sibling holding `compileOnly` declarations of target-app classes so extension code can reference them without the real APK.
 
-Neither `settings.gradle.kts` nor `build.gradle.kts` lists these modules: the `app.morphe.patches` settings plugin discovers `patches` and every `extensions/**` directory, and applies `defaultNamespace = "app.morphe.extension"`.
+Neither `settings.gradle.kts` nor `build.gradle.kts` lists these modules: the `software.morphe.patches` settings plugin discovers `patches` and every `extensions/**` directory, and applies `defaultNamespace = "app.morphe.extension"`.
 
 ### Anatomy of a patch
 
@@ -87,6 +87,6 @@ Work happens on `dev`; `release.yml` publishes only from `main`.
 
 - Rebase the fork commits onto `upstream/dev`, not `upstream/main`: the fork branched from upstream's dev line, and dev contains main.
 - Upstream reworks code the fork touches, so expect real porting, not just conflict picking. Drop fork commits that upstream now covers instead of shipping duplicates.
-- Generated files (`patches-bundle.json`, `CHANGELOG.md`, `patches-list.json`, the `version` in `gradle.properties`, the `<!-- PATCHES_START -->` block) keep the fork's side, so `main` keeps pointing at the fork's own published bundle.
+- Generated files (`patches-bundle.json`, `CHANGELOG.md`, `patches-list.json`, the `version` in `gradle.properties`, the `<!-- PATCHES_START -->` block) keep the fork's side (only those parts: take the rest of `gradle.properties` and `README.md` from upstream), so `main` keeps pointing at the fork's own published bundle.
 - Keep the fork's latest `chore: Release vX.Y.Z` commit, and before force-pushing `main`, move tag `vX.Y.Z` onto its rebased copy and push the tag first. If the tag is left on the old commit, semantic-release no longer sees it on `main`, works out the same version again and fails because that tag already exists.
 - The upstream commits then sit before that tag, so semantic-release won't release them. Push a commit that triggers a release to `dev` (an empty `feat:` sync commit for new features, or `build(Needs bump):`).
