@@ -1,3 +1,9 @@
+## [3.17.0](https://github.com/Alpha3288/piko/compare/v3.16.1...v3.17.0) (2026-12-28)
+
+### ✨ New Features
+
+* sync with upstream dev ([3841087](https://github.com/Alpha3288/piko/commit/38410877ad2e3dcc391fc1afd61ac332e772859a))
+
 ## [3.16.1](https://github.com/Alpha3288/piko/compare/v3.16.0...v3.16.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
